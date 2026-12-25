@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bestellsystem</title>
+    <style>
+        :root {
+            --primary: #1e293b;
+            --accent: #0284c7;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); padding-bottom: 110px; }
+
+        header {
+            background-color: var(--primary);
+            color: white;
+            padding: 20px 16px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+        header h1 { font-size: 1.3rem; font-weight: 600; }
+        header p { font-size: 0.85rem; color: #cbd5e1; margin-top: 4px; }
+
+        .container { max-width: 600px; margin: 0 auto; padding: 16px; }
+
+        .category-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin: 24px 0 12px 0;
+            color: var(--primary);
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 6px;
+        }
+
+        .item-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+        }
+
+        .item-info { flex: 1; padding-right: 12px; }
+        .item-name { font-weight: 600; font-size: 1rem; }
+        .item-desc { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+        .item-price { font-weight: 700; color: var(--accent); margin-top: 6px; font-size: 0.95rem; }
+
+        .qty-controls { display: flex; align-items: center; gap: 10px; }
+        .qty-btn {
+            width: 34px; height: 34px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--primary);
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .qty-btn.add { background: var(--accent); color: white; border: none; }
+        .qty-val { font-weight: 600; min-width: 20px; text-align: center; }
+
+        .checkout-section {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 24px;
+        }
+        .checkout-section h2 { font-size: 1.05rem; margin-bottom: 12px; }
+
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        .bottom-bar {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            background: var(--card);
+            border-top: 1px solid var(--border);
+            padding: 14px 16px;
+            box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+            z-index: 20;
+        }
+        .bottom-inner {
+            max-width: 600px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .total-label { font-size: 0.8rem; color: var(--muted); }
+        .total-amount { font-size: 1.25rem; font-weight: 700; color: var(--primary); }
+
+        .submit-btn {
+            background: #16a34a;
+            color: white;
+            border: none;
+            padding: 12px 22px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .submit-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+
+        .status-msg {
+            display: none;
+            padding: 16px;
+            border-radius: 10px;
+            margin-top: 16px;
+            text-align: center;
+            font-weight: 500;
+        }
+        .status-msg.success { display: block; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .status-msg.error { display: block; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1 id="shop-title">Speisen & Getränke</h1>
+    <p id="shop-subtitle">Wähle deine Artikel aus und sende die Bestellung ab</p>
+</header>
+
+<div class="container">
+    <!-- Hier werden die Kategorien und Artikel automatisch eingefügt -->
+    <div id="menu-container"></div>
+
+    <!-- Besteller-Daten -->
+    <div class="checkout-section">
+        <h2>Deine Angaben</h2>
+        <div class="form-group">
+            <label for="customer-name">Name (Pflichtfeld) *</label>
+            <input type="text" id="customer-name" placeholder="Vor- und Nachname" required>
+        </div>
+        <div class="form-group">
+            <label for="customer-note">Bemerkung / Tischnummer / Sonderwunsch (optional)</label>
+            <textarea id="customer-note" rows="2" placeholder="z.B. Tisch 4, ohne Eis..."></textarea>
+        </div>
+    </div>
+
+    <div id="status-box" class="status-msg"></div>
+</div>
+
+<!-- Fixierte Fußzeile mit Gesamtsumme -->
+<div class="bottom-bar">
+    <div class="bottom-inner">
+        <div>
+            <div class="total-label">Gesamtsumme</div>
+            <div class="total-amount" id="total-price">0,00 €</div>
+        </div>
+        <button class="submit-btn" id="order-btn" onclick="submitOrder()" disabled>Bestellen</button>
+    </div>
+</div>
+
+<script>
+    // =========================================================================
+    // 1. KONFIGURATION (Hier kannst du alles ganz einfach anpassen)
+    // =========================================================================
+    
+    const CONFIG = {
+        shopName: "Mein Bestellservice",
+        shopSubtitle: "Einfach auswählen, Name eingeben & absenden",
+        empfaengerEmail: "DEINE-EMAIL@BEISPIEL.DE", // <--- HIER DEINE E-MAIL EINTRAGEN!
+        waehrung: "€"
+    };
+
+    // Hier kannst du beliebig Kategorien und Artikel ändern, löschen oder hinzufügen:
+    const ARTIKEL_LISTE = [
+        { id: 1, kategorie: "Getränke", name: "Mineralwasser (0,5l)", beschreibung: "Still oder Medium", preis: 2.50 },
+        { id: 2, kategorie: "Getränke", name: "Apfelschorle (0,5l)", beschreibung: "Erfrischend & gekühlt", preis: 3.00 },
+        { id: 3, kategorie: "Getränke", name: "Kaffee Crema", beschreibung: "Frisch gebrüht", preis: 2.80 },
+        { id: 4, kategorie: "Getränke", name: "Bier vom Fass (0,3l)", beschreibung: "Kalt gezapft", preis: 3.50 },
+
+        { id: 5, kategorie: "Speisen", name: "Brezel mit Butter", beschreibung: "Frisch gebacken", preis: 2.50 },
+        { id: 6, kategorie: "Speisen", name: "Belegtes Brötchen", beschreibung: "Wahlweise Käse oder Salami", preis: 3.80 },
+        { id: 7, kategorie: "Speisen", name: "Bratwurst im Brötchen", beschreibung: "Mit Senf oder Ketchup", preis: 4.50 },
+
+        { id: 8, kategorie: "Waren & Sonstiges", name: "Sonnencreme (Reisegröße)", beschreibung: "LSF 30, 50ml", preis: 5.00 },
+        { id: 9, kategorie: "Waren & Sonstiges", name: "Erinnerungs-Magnet", beschreibung: "Handgefertigt", preis: 4.00 }
+    ];
+
+    // =========================================================================
+    // 2. PROGRAMMLOGIK (Ab hier muss nichts geändert werden)
+    // =========================================================================
+
+    document.getElementById("shop-title").innerText = CONFIG.shopName;
+    document.getElementById("shop-subtitle").innerText = CONFIG.shopSubtitle;
+
+    let warenkorb = {}; // Speichert { artikelId: menge }
+
+    function renderMenu() {
+        const container = document.getElementById("menu-container");
+        container.innerHTML = "";
+
+        // Kategorien ermitteln
+        const kategorien = [...new Set(ARTIKEL_LISTE.map(item => item.kategorie))];
+
+        kategorien.forEach(kat => {
+            const katTitle = document.createElement("div");
+            katTitle.className = "category-title";
+            katTitle.innerText = kat;
+            container.appendChild(katTitle);
+
+            const itemsInKat = ARTIKEL_LISTE.filter(item => item.kategorie === kat);
+            itemsInKat.forEach(item => {
+                const menge = warenkorb[item.id] || 0;
+                const card = document.createElement("div");
+                card.className = "item-card";
+                card.innerHTML = `
+                    <div class="item-info">
+                        <div class="item-name">${item.name}</div>
+                        <div class="item-desc">${item.beschreibung}</div>
+                        <div class="item-price">${formatPrice(item.preis)}</div>
+                    </div>
+                    <div class="qty-controls">
+                        <button class="qty-btn" onclick="changeQty(${item.id}, -1)">−</button>
+                        <span class="qty-val">${menge}</span>
+                        <button class="qty-btn add" onclick="changeQty(${item.id}, 1)">+</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        });
+    }
+
+    function changeQty(id, delta) {
+        const current = warenkorb[id] || 0;
+        const next = Math.max(0, current + delta);
+        if (next === 0) {
+            delete warenkorb[id];
+        } else {
+            warenkorb[id] = next;
+        }
+        renderMenu();
+        updateTotal();
+    }
+
+    function formatPrice(num) {
+        return num.toFixed(2).replace(".", ",") + " " + CONFIG.waehrung;
+    }
+
+    function calculateTotal() {
+        let sum = 0;
+        for (const [id, qty] of Object.entries(warenkorb)) {
+            const item = ARTIKEL_LISTE.find(i => i.id == id);
+            if (item) sum += item.preis * qty;
+        }
+        return sum;
+    }
+
+    function updateTotal() {
+        const total = calculateTotal();
+        document.getElementById("total-price").innerText = formatPrice(total);
+        document.getElementById("order-btn").disabled = total <= 0;
+    }
+
+    async function submitOrder() {
+        const nameInput = document.getElementById("customer-name").value.trim();
+        const noteInput = document.getElementById("customer-note").value.trim();
+        const statusBox = document.getElementById("status-box");
+        const orderBtn = document.getElementById("order-btn");
+
+        if (!nameInput) {
+            alert("Bitte gib deinen Namen ein, damit wir die Bestellung zuordnen können.");
+            document.getElementById("customer-name").focus();
+            return;
+        }
+
+        // Bestelltext zusammenstellen
+        let bestellListeText = "";
+        for (const [id, qty] of Object.entries(warenkorb)) {
+            const item = ARTIKEL_LISTE.find(i => i.id == id);
+            if (item) {
+                bestellListeText += `${qty}x ${item.name} (${formatPrice(item.preis * qty)})\n`;
+            }
+        }
+        const gesamtText = formatPrice(calculateTotal());
+
+        orderBtn.disabled = true;
+        orderBtn.innerText = "Wird gesendet...";
+        statusBox.className = "status-msg";
+
+        try {
+            // Versand über Formsubmit.co (kostenlos, ohne Backend)
+            const response = await fetch(`https://formsubmit.co/ajax/${CONFIG.empfaengerEmail}`, {
+                method: "POST",
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    _subject: `Neue Bestellung von ${nameInput} (${gesamtText})`,
+                    Besteller: nameInput,
+                    Bemerkung: noteInput || "Keine",
+                    Bestellte_Artikel: bestellListeText,
+                    Gesamtsumme: gesamtText
+                })
+            });
+
+            if (response.ok) {
+                statusBox.className = "status-msg success";
+                statusBox.innerHTML = `Vielen Dank, <strong>${nameInput}</strong>!<br>Deine Bestellung über <strong>${gesamtText}</strong> wurde erfolgreich übermittelt.`;
+                warenkorb = {};
+                document.getElementById("customer-name").value = "";
+                document.getElementById("customer-note").value = "";
+                renderMenu();
+                updateTotal();
+            } else {
+                throw new Error("Serverantwort nicht OK");
+            }
+        } catch (error) {
+            statusBox.className = "status-msg error";
+            statusBox.innerHTML = "Fehler beim Senden. Bitte prüfe deine Internetverbindung oder versuche es erneut.";
+        } finally {
+            orderBtn.innerText = "Bestellen";
+            updateTotal();
+        }
+    }
+
+    // Initiales Laden
+    renderMenu();
+</script>
+
+</body>
+</html>
